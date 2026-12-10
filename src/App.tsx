@@ -21,46 +21,6 @@ import { cycleCell, makeEmptyGrid, makeInitialFleetStatus, nextCellState } from 
 import { useLocalStorageState } from './hooks/useLocalStorageState'
 import { useLocalForageState } from './hooks/useLocalForageState'
 
-// Sample games 
-const dummyGameResults: GameResult[] = [
-  {
-    winner: "Bryson",
-    players: ["Zack", "Bryson"],
-    start: "2026-10-13T22:56:41.883Z",
-    end: "2026-10-13T23:16:59.883Z",
-  },
-  {
-    winner: "Bryson",
-    players: ["Bryson", "Tom"],
-    start: "2026-10-13T23:30:41.883Z",
-    end: "2026-10-13T23:41:02.883Z",
-  },
-  {
-    winner: "Zack",
-    players: ["Zack", "Suzzie"],
-    start: "2026-10-14T22:56:41.883Z",
-    end: "2026-10-14T23:26:09.883Z",
-  },
-  {
-    winner: "Mike",
-    players: ["Mike", "Suzzie"],
-    start: "2026-10-16T22:56:41.883Z",
-    end: "2026-10-16T23:26:09.883Z",
-  },
-  {
-    winner: "John",
-    players: ["John", "Tom"],
-    start: "2026-10-15T22:56:41.883Z",
-    end: "2026-10-15T23:16:02.883Z",
-  },
-];
-
-const sampleGameEnds = new Set(dummyGameResults.map(game => game.end));
-
-const withoutSampleGames = (games: GameResult[]) => games.filter(
-  game => !sampleGameEnds.has(game.end)
-);
-
 const KEYS = {
   theme: 'tca-battleship:theme',
   gameResults: 'tca-battleship:game-results',
@@ -70,6 +30,39 @@ const KEYS = {
   fleetStatus: 'tca-battleship:fleet',
   shotLog: 'tca-battleship:shots',
 };
+
+// One-time cleanup. Earlier versions started the leaderboard with five
+// sample games, and the storage hook saved them to localStorage on every
+// device that opened the app. They're recognized by their exact end
+// times, which no real game will share, and removed before the first render.
+const SAMPLE_GAME_ENDS = new Set([
+  '2026-10-13T23:16:59.883Z',
+  '2026-10-13T23:41:02.883Z',
+  '2026-10-14T23:26:09.883Z',
+  '2026-10-16T23:26:09.883Z',
+  '2026-10-15T23:16:02.883Z',
+]);
+
+const removeSampleGames = () => {
+  const raw = localStorage.getItem(KEYS.gameResults);
+  if (raw === null) {
+    return;
+  }
+
+  try {
+    const games = JSON.parse(raw) as GameResult[];
+    const realGames = games.filter(game => !SAMPLE_GAME_ENDS.has(game.end));
+
+    if (realGames.length !== games.length) {
+      localStorage.setItem(KEYS.gameResults, JSON.stringify(realGames));
+    }
+  }
+  catch {
+    // unreadable data is left for useLocalStorageState to handle
+  }
+};
+
+removeSampleGames();
 
 const getBrowserTheme = (): Theme => (
   window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -86,7 +79,7 @@ const App = () => {
   const [theme, setTheme, themeLoaded] = useLocalForageState<Theme>(KEYS.theme, getBrowserTheme);
 
   // finished games (this is what the leaderboard is built from)
-  const [gameResults, setGameResults] = useLocalStorageState<GameResult[]>(KEYS.gameResults, dummyGameResults);
+  const [gameResults, setGameResults] = useLocalStorageState<GameResult[]>(KEYS.gameResults, []);
 
   // the game being played right now
   const [currentPlayers, setCurrentPlayers] = useLocalStorageState<string[]>(KEYS.currentPlayers, []);
@@ -131,13 +124,9 @@ const App = () => {
             return;
           }
 
-          // Sample games only exist to fill the leaderboard before any real
-          // games are played. They never go to the cloud.
-          const realLocalGames = withoutSampleGames(gameResults);
-
           // A game finished while offline is saved locally, but its cloud save
           // failed. Upload those now that the cloud is reachable again.
-          for (const game of getUnsyncedGames(realLocalGames, cloudResults)) {
+          for (const game of getUnsyncedGames(gameResults, cloudResults)) {
             try {
               await saveGameToCloud(emailForCloudApi, 'tca-battleship-26f', game.end, game);
             }
@@ -151,7 +140,7 @@ const App = () => {
             // Merge instead of replace: replacing the local list with the
             // cloud's copy is what used to erase games played offline.
             setGameResults(
-              current => mergeGameResults(withoutSampleGames(current), cloudResults)
+              current => mergeGameResults(current, cloudResults)
             );
           }
         }
