@@ -61,6 +61,14 @@ export const Layout: React.FC<LayoutProps> = ({
                     <div 
                             className="flex flex-row ml-auto gap-1"
                             >
+                            {/* a real button, so the settings icon can be reached with
+                                the keyboard and is announced by screen readers */}
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-square btn-sm"
+                                aria-label="Cloud sync email settings"
+                                onClick={() => emailDialog.current?.showModal()}
+                            >
                             <svg 
                                 xmlns="http://www.w3.org/2000/svg" 
                                 fill="none" 
@@ -68,13 +76,12 @@ export const Layout: React.FC<LayoutProps> = ({
                                 strokeWidth={1.75} 
                                 stroke="currentColor" 
                                 className="size-7"
-                                onClick={
-                                () => emailDialog.current?.showModal()
-                                }
+                                aria-hidden="true"
                             >
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                             </svg>
+                            </button>
                     {/* daisyUI "swap": shows one icon when the box is unchecked
                         and the other when it's checked. Checked = dark. */}
                     <label className="swap swap-rotate justify-self-end">
@@ -119,56 +126,60 @@ export const Layout: React.FC<LayoutProps> = ({
                 {/* <RadarSweep /> */}
             </div>
             <dialog
-          ref={
-            emailDialog
-          } 
-          className="modal modal-bottom sm:modal-middle"
-        >
-          <div 
-            className="modal-box"
-          >
-            <h3 
-              className="font-bold text-lg"
+                ref={emailDialog}
+                className="modal modal-bottom sm:modal-middle"
+                // Runs however the dialog closes (Save, Enter, Esc, or a tap
+                // outside). Resetting here means a cancelled edit doesn't
+                // reappear the next time the dialog opens. After a save, the
+                // effect above fills in the newly saved email.
+                onClose={() => setEmailInDialog(email)}
             >
-              Enter email...
-            </h3>
-            <p 
-              className="py-4"
-            >
-              Press ESC key or click the button below to close
-            </p>
-                        <input 
-              type="text"
-              className="input input-bordered w-full mt-3"
-              placeholder='email address'
-              value={
-                emailInDialog
-              } 
-              onChange={
-                (e) => setEmailInDialog(
-                  e.target.value
-                )
-              }
-            />
-            <div 
-              className="modal-action"
-            >
-              <form 
-                method="dialog"
-              >
-                {/* if there is a button in form, it will close the modal */}
-                <button 
-                  className="btn"
-                  onClick={
-                    () => onSaveEmail(emailInDialog)
-                    }
-                >
-                  Save
-                </button>
-              </form>
-            </div>
-          </div>
-        </dialog>
+                <div className="modal-box">
+                    <h3 className="font-bold text-lg">
+                        Cloud sync email
+                    </h3>
+                    <p className="py-4">
+                        Finished games are saved to the cloud under this email, so
+                        they follow you to other devices. Leave it blank to keep
+                        games on this device only.
+                    </p>
+
+                    {/* One form for the input and the Save button, so pressing
+                        Enter in the input submits it the same way the button does.
+                        method="dialog" closes the dialog on submit, with no page
+                        reload. */}
+                    <form
+                        method="dialog"
+                        onSubmit={() => onSaveEmail(emailInDialog.trim())}
+                    >
+                        <label className="label" htmlFor="cloud-email">
+                            Email address
+                        </label>
+                        <input
+                            id="cloud-email"
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            className="input input-bordered w-full mt-1"
+                            placeholder="you@example.com"
+                            value={emailInDialog}
+                            onChange={(e) => setEmailInDialog(e.target.value)}
+                        />
+                        <div className="modal-action">
+                            <button type="submit" className="btn btn-primary">
+                                Save
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {/* daisyUI's backdrop: a second dialog form covering the area
+                    outside the box. Tapping it submits this form, which closes
+                    the dialog without saving. */}
+                <form method="dialog" className="modal-backdrop">
+                    <button aria-label="Close without saving">close</button>
+                </form>
+            </dialog>
         </>
     );
 };

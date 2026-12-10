@@ -23,7 +23,7 @@ Live site: <https://michaelrooney99.github.io/tca-battleship/>
 - The theme and the saved email are stored with `localForage`.
 - If you enter an email in the app, finished games are also saved to a cloud API (DynamoDB-style records, see [src/tca-cloud-api.ts](src/tca-cloud-api.ts)), and your games are loaded back from it. With no email, everything stays on the device.
 - Cloud results are merged with the games on the device, never swapped in for them. A game finished offline stays on the device and is uploaded the next time the app loads online (`mergeGameResults` and `getUnsyncedGames` in [src/GameResults.ts](src/GameResults.ts), covered by tests).
-- Until real games are recorded, the leaderboard shows sample games.
+- A fresh install starts empty. The leaderboard and stats fill in as games are finished.
 
 ## Tech stack
 
