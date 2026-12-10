@@ -15,13 +15,14 @@ Live site: <https://michaelrooney99.github.io/tca-battleship/>
   - a win celebration when you finish the game
 - **Player detail:** per-player stats, reached from the leaderboard.
 - **Light and dark themes:** starts from the browser setting and remembers your choice.
-- **Installable PWA:** manifest, icons and a service worker (via `vite-plugin-pwa`) allow installing it and running offline.
+- **Installable PWA:** manifest, icons and a service worker (via `vite-plugin-pwa`) allow installing it and running offline. Fonts are self-hosted, so it keeps its look offline too.
 
 ## Data storage
 
 - The current game (players, grid, fleet, shots) and finished game results are saved in `localStorage`, so a refresh does not lose a game in progress.
 - The theme and the saved email are stored with `localForage`.
 - If you enter an email in the app, finished games are also saved to a cloud API (DynamoDB-style records, see [src/tca-cloud-api.ts](src/tca-cloud-api.ts)), and your games are loaded back from it. With no email, everything stays on the device.
+- Cloud results are merged with the games on the device, never swapped in for them. A game finished offline stays on the device and is uploaded the next time the app loads online (`mergeGameResults` and `getUnsyncedGames` in [src/GameResults.ts](src/GameResults.ts), covered by tests).
 - Until real games are recorded, the leaderboard shows sample games.
 
 ## Tech stack
@@ -32,6 +33,7 @@ Live site: <https://michaelrooney99.github.io/tca-battleship/>
 - Tailwind CSS 4 and daisyUI
 - localForage and `localStorage`
 - `vite-plugin-pwa` and `@vite-pwa/assets-generator`
+- `@fontsource` (self-hosted DM Serif Display and DM Sans)
 - Vitest for tests and Oxlint for linting
 
 ## Getting started

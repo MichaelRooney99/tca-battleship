@@ -287,3 +287,43 @@ const getLeaderboarEntry = (
         player: player
     };
 };
+
+
+// cloud sync helpers
+//
+// A finished game is identified by its `end` timestamp. It's also the sort
+// key the cloud API stores it under, so the same game always has the same
+// `end` locally and in the cloud.
+
+// Every game from both lists, each one once, oldest first. When a game is
+// in both lists the cloud copy wins (they should be identical anyway).
+export const mergeGameResults = (
+    local: GameResult[],
+    cloud: GameResult[],
+): GameResult[] => {
+    const byEnd = new Map<string, GameResult>();
+
+    for (const game of local) {
+        byEnd.set(game.end, game);
+    }
+    for (const game of cloud) {
+        byEnd.set(game.end, game);
+    }
+
+    return [...byEnd.values()].sort(
+        (a, b) => a.end.localeCompare(b.end)
+    );
+};
+
+// Local games the cloud doesn't have yet: a game finished while the phone
+// was offline, so its save to the cloud failed.
+export const getUnsyncedGames = (
+    local: GameResult[],
+    cloud: GameResult[],
+): GameResult[] => {
+    const cloudEnds = new Set(cloud.map(game => game.end));
+
+    return local.filter(
+        game => !cloudEnds.has(game.end)
+    );
+};
