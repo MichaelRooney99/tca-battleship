@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap');
+/* DM Serif Display and DM Sans are self-hosted (imported in main.tsx from
+   @fontsource) instead of loaded from Google Fonts, so the service worker
+   can precache them and the app keeps its typography offline. */
 @import "tailwindcss";
 
 @plugin "daisyui" {

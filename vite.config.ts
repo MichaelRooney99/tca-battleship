@@ -9,13 +9,21 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
+      // workbox.globPatterns below already precaches every icon and favicon
+      // in the build, so these two settings would only add duplicate entries
+      includeAssets: [],
+      includeManifestIcons: false,
       manifest: {
+        // id gives the installed app a stable identity, so a future change to
+        // start_url updates the existing install instead of looking like a new app
+        id: '/tca-battleship/',
         name: 'Battleship Companion',
         short_name: 'Battleship',
-        description: 'Battleship Companion',
+        description: 'Track shots, sunk ships, and winners while you play the Battleship board game.',
         theme_color: '#a8501f',
-        background_color: '#ffffff',
+        // splash screen color while the app opens: the default light theme's
+        // base color instead of pure white (the manifest can't follow the theme)
+        background_color: '#faf7f2',
         display: 'standalone',
         start_url: '/tca-battleship/',
         scope: '/tca-battleship/',

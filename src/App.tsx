@@ -15,7 +15,7 @@ import { Play } from './pages/Play'
 import { PlayerDetail } from './pages/PlayerDetail'
 import { Layout } from './components/Layout'
 
-import { getGeneralFacts, getLeaderboard, getPreviousPlayers, type GameResult, type FleetStatus, type Grid, type ShipId, type ShotLogEntry, type Theme  } from './GameResults'
+import { getGeneralFacts, getLeaderboard, getPreviousPlayers, getUnsyncedGames, mergeGameResults, type GameResult, type FleetStatus, type Grid, type ShipId, type ShotLogEntry, type Theme  } from './GameResults'
 
 import { cycleCell, makeEmptyGrid, makeInitialFleetStatus, nextCellState } from './gridLogic'
 import { useLocalStorageState } from './hooks/useLocalStorageState'
@@ -54,6 +54,12 @@ const dummyGameResults: GameResult[] = [
     end: "2026-10-15T23:16:02.883Z",
   },
 ];
+
+const sampleGameEnds = new Set(dummyGameResults.map(game => game.end));
+
+const withoutSampleGames = (games: GameResult[]) => games.filter(
+  game => !sampleGameEnds.has(game.end)
+);
 
 const KEYS = {
   theme: 'tca-battleship:theme',
@@ -121,8 +127,32 @@ const App = () => {
             'tca-battleship-26f',
           );
 
-          if (!ignore && cloudResults) {
-            setGameResults(cloudResults);
+          if (ignore || !cloudResults) {
+            return;
+          }
+
+          // Sample games only exist to fill the leaderboard before any real
+          // games are played. They never go to the cloud.
+          const realLocalGames = withoutSampleGames(gameResults);
+
+          // A game finished while offline is saved locally, but its cloud save
+          // failed. Upload those now that the cloud is reachable again.
+          for (const game of getUnsyncedGames(realLocalGames, cloudResults)) {
+            try {
+              await saveGameToCloud(emailForCloudApi, 'tca-battleship-26f', game.end, game);
+            }
+            catch (error) {
+              // Still unreachable: the game stays local and is retried next load.
+              console.error(error);
+            }
+          }
+
+          if (!ignore) {
+            // Merge instead of replace: replacing the local list with the
+            // cloud's copy is what used to erase games played offline.
+            setGameResults(
+              current => mergeGameResults(withoutSampleGames(current), cloudResults)
+            );
           }
         }
         catch (error) {
