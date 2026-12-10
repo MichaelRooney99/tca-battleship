@@ -1,32 +1,67 @@
-# React + TypeScript + Vite
+# Battleship Companion
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A companion app for the physical board game Battleship. Use it to track the shots you fire, keep an eye on the enemy fleet, and record who wins each game. It is an installable, offline-capable PWA, so it works on a phone at the game table.
 
-Currently, two official plugins are available:
+Live site: <https://michaelrooney99.github.io/tca-battleship/>
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Home:** leaderboard, general facts about all recorded games, and a list of past games.
+- **Setup:** pick the players for a new game, either from previous players or by entering new names.
+- **Play:** a 10x10 grid where tapping a cell cycles it through its states (empty, hit, miss, sunk). It also has:
+  - a fleet tracker where you mark ships as sunk
+  - a shot history
+  - a heatmap that suggests where remaining ships are most likely to be
+  - a win celebration when you finish the game
+- **Player detail:** per-player stats, reached from the leaderboard.
+- **Light and dark themes:** starts from the browser setting and remembers your choice.
+- **Installable PWA:** manifest, icons and a service worker (via `vite-plugin-pwa`) allow installing it and running offline.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Data storage
 
-## Expanding the Oxlint configuration
+- The current game (players, grid, fleet, shots) and finished game results are saved in `localStorage`, so a refresh does not lose a game in progress.
+- The theme and the saved email are stored with `localForage`.
+- If you enter an email in the app, finished games are also saved to a cloud API (DynamoDB-style records, see [src/tca-cloud-api.ts](src/tca-cloud-api.ts)), and your games are loaded back from it. With no email, everything stays on the device.
+- Until real games are recorded, the leaderboard shows sample games.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Tech stack
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+- React 19 and TypeScript
+- Vite 8
+- React Router (hash routing)
+- Tailwind CSS 4 and daisyUI
+- localForage and `localStorage`
+- `vite-plugin-pwa` and `@vite-pwa/assets-generator`
+- Vitest for tests and Oxlint for linting
+
+## Getting started
+
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Type-check and build the site into `docs/` (served by GitHub Pages) |
+| `npm run preview` | Preview the production build |
+| `npm test` | Run the Vitest tests |
+| `npm run lint` | Lint with Oxlint |
+| `npm run generate-pwa-assets` | Regenerate the PWA icons in `public/` from `public/logo.svg` |
+
+## Project layout
+
+- `src/pages/`: the Home, Setup, Play and PlayerDetail screens
+- `src/components/`: grid, fleet tracker, shot history, layout and other UI pieces
+- `src/GameResults.ts`: game types, leaderboard and statistics logic
+- `src/gridLogic.ts`, `src/heatmap.ts`: grid state and probability heatmap
+- `src/hooks/`: `localStorage` and `localForage` state hooks
+- `AI/`: logs of the AI-assisted sessions used to build the app
+- `docs/`: production build output (do not edit by hand)
+
+## Deployment
+
+The app is built with a base path of `/tca-battleship/` and output to `docs/`, which GitHub Pages serves. Run `npm run build` and commit the updated `docs/` folder.
